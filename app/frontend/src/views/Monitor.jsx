@@ -41,7 +41,8 @@ export default function Monitor() {
   const [activeSample, setActiveSample] = useState(null);
   const [ackAlerts, setAckAlerts] = useState(() => new Set());
   const [stride, setStride] = useState(1);
-  const [maxFrames, setMaxFrames] = useState(400);
+  // 0 = process entire source video (fixes ~6s truncation on 30s @ ~60fps clips)
+  const [maxFrames, setMaxFrames] = useState(0);
   const [modelModule1, setModelModule1] = useState("");
   const [modelModule2, setModelModule2] = useState("");
   const [modelModule3, setModelModule3] = useState("");
@@ -233,8 +234,17 @@ export default function Monitor() {
                 <span>{file ? file.name : "Select corridor CCTV clip"}</span>
               </label>
               <label className="ops-tune">
-                max frames
-                <input type="number" min={30} max={2000} value={maxFrames} onChange={(e) => setMaxFrames(Number(e.target.value) || 400)} />
+                max frames (0 = full video)
+                <input
+                  type="number"
+                  min={0}
+                  max={30000}
+                  value={maxFrames}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setMaxFrames(Number.isFinite(v) && v >= 0 ? v : 0);
+                  }}
+                />
               </label>
               <label className="ops-tune">
                 stride
@@ -318,6 +328,7 @@ export default function Monitor() {
             <div className="ops-stats">
               <div><em>Tracks</em><b>{result?.n_tracks ?? 0}</b></div>
               <div><em>Frames</em><b>{result?.frames_processed ?? "—"}</b></div>
+              <div><em>Duration</em><b>{result?.duration_sec != null ? `${result.duration_sec}s` : "—"}</b></div>
               <div><em>Cars</em><b>{counts.car ?? 0}</b></div>
               <div><em>Buses</em><b>{counts.bus ?? 0}</b></div>
               <div><em>Density</em><b>{density.total ?? 0}</b></div>

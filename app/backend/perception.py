@@ -372,10 +372,20 @@ def _scene_has_moving_peers(summaries, exclude_id=None):
 # VIDEO ANALYSIS + ANNOTATION
 # --------------------------------------------------
 
+def _frame_limit_reached(frames_written: int, max_frames: int) -> bool:
+    """Return True when enough annotated frames were written.
+
+    max_frames <= 0 means process the entire source video (no early stop).
+    """
+    if max_frames is None or int(max_frames) <= 0:
+        return False
+    return frames_written >= int(max_frames)
+
+
 def analyze_and_annotate(
     video_path: str,
     out_path: str,
-    max_frames: int = 400,
+    max_frames: int = 0,
     stride: int = 1,
     junction_id: str | None = None,
 ):
@@ -391,18 +401,23 @@ def analyze_and_annotate(
 
     tracks = {}
     frame_idx = 0
+    frames_written = 0
     alert_ids = set()
 
     w = h = None
     fps = 25.0
     writer = None
+    source_frame_count = None
 
-    # Probe FPS from file
+    # Probe FPS / length from file
     cap = cv2.VideoCapture(video_path)
     if cap.isOpened():
         probed = float(cap.get(cv2.CAP_PROP_FPS) or 0)
         if probed > 1:
             fps = probed
+        counted = float(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        if counted > 0:
+            source_frame_count = int(counted)
         cap.release()
 
     results = model.track(
@@ -419,10 +434,11 @@ def analyze_and_annotate(
     for r in results:
         frame_idx += 1
 
-        if frame_idx % stride != 0:
+        if stride > 1 and frame_idx % stride != 0:
             continue
 
-        if frame_idx > max_frames * stride:
+        # Stop after N *annotated* frames. max_frames<=0 => full video.
+        if _frame_limit_reached(frames_written, max_frames):
             break
 
         frame = r.orig_img.copy()
@@ -551,6 +567,7 @@ def analyze_and_annotate(
         )
 
         writer.write(frame)
+        frames_written += 1
 
     if writer is not None:
         writer.release()
@@ -580,12 +597,17 @@ def analyze_and_annotate(
             vehicle_counts["other"] += 1
 
     density = approach_density(summaries)
+    duration_sec = frames_written / max(fps, 1e-6)
 
     return {
         "tracks": summaries,
         "n_tracks": len(summaries),
-        "frames_processed": frame_idx,
+        "frames_processed": frames_written,
+        "source_frames_seen": frame_idx,
+        "source_frame_count": source_frame_count,
         "fps": fps,
+        "duration_sec": round(duration_sec, 2),
+        "max_frames_limit": int(max_frames) if max_frames and int(max_frames) > 0 else None,
         "annotated_video": web_path,
         "vehicle_counts": vehicle_counts,
         "approach_density": density,

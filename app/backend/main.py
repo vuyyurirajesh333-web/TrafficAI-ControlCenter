@@ -210,7 +210,8 @@ def api_model_one(module: str, model_key: str):
 class SampleAnalyzeRequest(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
     junction_id: str = "junction_01"
-    max_frames: int = Field(400, ge=30, le=2000)
+    # 0 = process the entire source video (avoids truncating ~30s clips to ~6s at 60fps)
+    max_frames: int = Field(0, ge=0, le=30000)
     stride: int = Field(1, ge=1, le=10)
     module_mode: str = "all"
     model_module1: str | None = None
@@ -250,7 +251,7 @@ def run_junction_analysis(
     display_name: str,
     analysis_mode: str,
     junction_id: str = "junction_01",
-    max_frames: int = 400,
+    max_frames: int = 0,
     stride: int = 1,
     module_mode: str = "all",
     model_module1: str | None = None,
@@ -306,9 +307,9 @@ def run_junction_analysis(
                 "error": "model_inference_unavailable",
                 "message": str(exc),
                 "hint": (
-                    "Copy clean winners from Google Drive into local models/ "
-                    "(module1/dl/TCN.pt, module2/baselines/LightGBM.joblib, "
-                    "module3/baselines/LightGBM.joblib) or pass allow_rules_fallback=true."
+                    "Ensure demo DL weights exist under models/module{1,2,3}/dl/ "
+                    "(GAT_GRU.pt and related Attention checkpoints), then retry. "
+                    "Or pass allow_rules_fallback=true for rules-only decisions."
                 ),
                 "allow_rules_fallback": allow_rules_fallback,
             },
@@ -343,6 +344,9 @@ def run_junction_analysis(
         "filename": display_name,
         "n_tracks": perception["n_tracks"],
         "frames_processed": perception["frames_processed"],
+        "source_frames_seen": perception.get("source_frames_seen"),
+        "source_frame_count": perception.get("source_frame_count"),
+        "duration_sec": perception.get("duration_sec"),
         "fps": perception.get("fps"),
         "vehicle_counts": perception.get("vehicle_counts", {}),
         "approach_density": perception.get("approach_density", {}),
@@ -351,6 +355,7 @@ def run_junction_analysis(
         "perception_engine": PERCEPTION_ENGINE,
         "analysis_mode": analysis_mode,
         "max_frames": max_frames,
+        "max_frames_limit": perception.get("max_frames_limit"),
         "stride": stride,
         "annotated_video_url": f"{media_prefix}/{web_name}",
         "active_modules": active,
@@ -412,14 +417,13 @@ def run_junction_analysis(
         "tracks_preview": perception["tracks"][:20],
     }
 
-    if persist_outputs:
-        try:
-            analysis_id = save_analysis(result, junction_id=junction.get("id"))
-            result["analysis_id"] = analysis_id
-        except Exception:
-            logger.exception("Failed to persist analysis")
-            result["analysis_id"] = None
-    else:
+    # Always persist analysis/alert metadata to SQLite for History/Alerts pages.
+    # persist_outputs only controls whether annotated media is kept under data/outputs/.
+    try:
+        analysis_id = save_analysis(result, junction_id=junction.get("id"))
+        result["analysis_id"] = analysis_id
+    except Exception:
+        logger.exception("Failed to persist analysis metadata")
         result["analysis_id"] = None
 
     return result
@@ -429,7 +433,7 @@ def run_junction_analysis(
 async def analyze_video(
     file: UploadFile = File(...),
     junction_id: str = Query("junction_01"),
-    max_frames: int = Query(400, ge=30, le=2000),
+    max_frames: int = Query(0, ge=0, le=30000),
     stride: int = Query(1, ge=1, le=10),
     module_mode: str = Query("all"),
     model_module1: str | None = Query(None),
