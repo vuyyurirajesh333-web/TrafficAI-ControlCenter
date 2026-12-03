@@ -20,17 +20,16 @@ cd app/frontend
 npm run dev
 ```
 
-Open the Vite URL. Use **Monitor** (upload or click samples), **Delhi map**, **Alerts**, **History**, **Lab**.
+Open the Vite URL. Use **Monitor** (upload or click samples), **Alerts**, **History**, **Lab**.
 
 ## UI routes
 
 | Route | Purpose |
 |-------|---------|
 | `/` | Junction monitor + analysis |
-| `/map` | Real GTFS routes 425/534 + historical GPS hotspots |
 | `/alerts` | Persisted alert inbox (SQLite ACK) |
 | `/history` | Past analyses |
-| `/lab` | Colab arena leaderboard (not ops decisions) |
+| `/lab` | Model comparison metrics (Lab table) |
 
 ## Sample videos
 

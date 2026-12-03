@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import { client } from "./api";
 import Monitor from "./views/Monitor";
-import MapView from "./views/MapView";
 import Alerts from "./views/Alerts";
 import History from "./views/History";
 import Lab from "./views/Lab";
@@ -72,7 +71,6 @@ export default function App() {
         <NavLink to="/" end>
           Monitor
         </NavLink>
-        <NavLink to="/map">Delhi map</NavLink>
         <NavLink to="/alerts">Alerts</NavLink>
         <NavLink to="/history">History</NavLink>
         <NavLink to="/lab">Lab</NavLink>
@@ -80,7 +78,6 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<Monitor />} />
-        <Route path="/map" element={<MapView />} />
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/history" element={<History />} />
         <Route path="/lab" element={<Lab />} />
@@ -91,7 +88,7 @@ export default function App() {
           Live decisions: <code>{health?.decision_engine || "model_inference_v1"}</code> on{" "}
           <code>{health?.perception_engine || "yolov8n_bytetrack"}</code>. Lab shows model comparison metrics.
         </p>
-        <p>GTFS stops available: {health?.geo?.stops_available ?? "—"} · Camera: fixed CCTV</p>
+        <p>Camera: fixed CCTV · Modules: bus priority, breakdown alert, U-turn demand</p>
       </footer>
     </div>
   );

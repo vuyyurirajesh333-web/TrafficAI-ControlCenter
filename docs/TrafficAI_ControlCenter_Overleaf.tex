@@ -1,0 +1,519 @@
+\documentclass[11pt,a4paper]{article}
+
+% =========================
+% Packages
+% =========================
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{amsmath}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  citecolor=black
+}
+
+\onehalfspacing
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Traffic AI Control Center}
+\lhead{Technical Project Document}
+\cfoot{\thepage}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+% =========================
+% Document
+% =========================
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+
+{\Large\textbf{Municipal Traffic Management}\\[0.3cm]
+\textbf{Traffic AI Control Center}}\\[1.2cm]
+
+{\large Technical Documentation}\\[0.4cm]
+{\large Tools, Languages, Architecture, and Module Design}\\[1.5cm]
+
+\begin{tabular}{rl}
+\textbf{Project Type:} & Final-Year / Capstone Software + AI System \\
+\textbf{Domain:} & Intelligent Transportation Systems (ITS) \\
+\textbf{Perception:} & YOLOv8n + ByteTrack \\
+\textbf{Decision Engine:} & Deep Learning Model Inference \\
+\textbf{Interface:} & React Operations Console \\
+\end{tabular}
+
+\vfill
+{\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------
+\section{Introduction}
+% ---------------------------------------------------------
+
+Modern urban junctions face three recurring operational problems:
+\begin{enumerate}[leftmargin=*]
+  \item delayed priority for public transport (buses),
+  \item undetected roadside stoppages / breakdowns that create congestion and safety risk,
+  \item unmanaged U-turn demand that blocks through traffic.
+\end{enumerate}
+
+The \textbf{Traffic AI Control Center} is a research-oriented junction operations console that connects:
+\begin{itemize}[leftmargin=*]
+  \item computer-vision perception from CCTV clips,
+  \item trained machine-learning / deep-learning models,
+  \item operator-facing decisions and alerts.
+\end{itemize}
+
+The system is designed as a \textbf{viva-ready demonstration platform}: it runs locally, uses real model inference (not fake hardcoded scores in the live Monitor), and presents model comparison metrics in a separate Lab view.
+
+% ---------------------------------------------------------
+\section{Project Objectives}
+% ---------------------------------------------------------
+
+\begin{enumerate}[leftmargin=*]
+  \item Detect vehicles and maintain track IDs across frames using YOLO + ByteTrack.
+  \item Support three operational modules in one pipeline:
+  \begin{itemize}
+    \item Module~1 --- Public transport (bus) priority,
+    \item Module~2 --- Unexpected stoppage / breakdown alert,
+    \item Module~3 --- Smart U-turn demand management.
+  \end{itemize}
+  \item Run live decisions from selected deep-learning architectures.
+  \item Provide a municipal-style operator UI (Monitor, Alerts, History, Lab).
+  \item Keep Lab metrics honest and separate from live Monitor decision cards.
+\end{enumerate}
+
+% ---------------------------------------------------------
+\section{Tools, Languages, and Frameworks}
+% ---------------------------------------------------------
+
+\subsection{Programming Languages}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Language} & \textbf{Where Used} & \textbf{Purpose} \\
+\midrule
+Python 3.11+ & Backend, ML/DL inference, perception & Core server and AI runtime \\
+JavaScript (ES Modules) & Frontend (React) & Operator console UI \\
+SQL (SQLite) & Local ops database & Analysis/alert history \\
+JSON & Config, schemas, metrics, API payloads & Interchange and configuration \\
+Markdown / \LaTeX & Documentation & Reports and viva notes \\
+\bottomrule
+\end{tabular}
+\caption{Languages used in the project.}
+\end{table}
+
+\subsection{Backend and API Stack}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Tool / Library} & \textbf{Role} & \textbf{Notes} \\
+\midrule
+FastAPI & REST API framework & Video analyze, models, history, geo \\
+Uvicorn & ASGI server & Local development server \\
+Pydantic & Request validation & Analyze-sample body schemas \\
+Python Multipart & File upload handling & CCTV clip upload \\
+SQLite & Persistence & \texttt{data/ops/ops.sqlite3} \\
+\bottomrule
+\end{tabular}
+\caption{Backend tools.}
+\end{table}
+
+\subsection{Computer Vision and Perception}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Tool} & \textbf{Role} & \textbf{Output} \\
+\midrule
+Ultralytics YOLOv8n & Object detection & Bus/car/truck/motorcycle boxes \\
+ByteTrack & Multi-object tracking & Stable track IDs over time \\
+OpenCV & Video I/O and annotation & Annotated preview frames \\
+imageio-ffmpeg & Browser-compatible encoding & H.264 annotated MP4 \\
+\bottomrule
+\end{tabular}
+\caption{Perception stack.}
+\end{table}
+
+\subsection{Machine Learning and Deep Learning}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llp{7cm}}
+\toprule
+\textbf{Tool} & \textbf{Category} & \textbf{Use in Project} \\
+\midrule
+PyTorch & Deep learning runtime & Load and run Attention / GAT sequence models \\
+Scikit-learn & Classical ML & Training baselines (engineering / Colab) \\
+XGBoost & Gradient boosting & Training baseline comparisons \\
+LightGBM & Gradient boosting & Training baseline comparisons \\
+Joblib & Model serialization & Baseline / isolation-forest style artifacts \\
+NumPy / Pandas & Numerical + tabular processing & Features, metrics, datasets \\
+Google Colab & Offline training & Train/export model arenas and checkpoints \\
+\bottomrule
+\end{tabular}
+\caption{ML/DL tools. Live Monitor demo selectors focus on deep architectures; classical models remain in Lab comparison history.}
+\end{table}
+
+\subsection{Frontend Stack}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Tool} & \textbf{Role} & \textbf{Notes} \\
+\midrule
+React 19 & UI framework & Ops console pages \\
+Vite & Build / dev server & Fast local frontend \\
+React Router & Client routing & Monitor, Alerts, History, Lab \\
+Axios & HTTP client & Calls FastAPI endpoints \\
+\bottomrule
+\end{tabular}
+\caption{Frontend tools.}
+\end{table}
+
+\subsection{Development and Collaboration Tools}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Git / GitHub} --- version control and teammate distribution.
+  \item \textbf{VS Code / Cursor} --- development environment.
+  \item \textbf{Node.js + npm} --- frontend dependency and script management.
+  \item \textbf{pytest} --- backend automated tests.
+  \item \textbf{Overleaf / \LaTeX} --- report preparation.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{What We Built}
+% ---------------------------------------------------------
+
+\subsection{System Overview}
+
+We built an end-to-end \textbf{junction operations control center}, not only isolated notebooks.
+
+\begin{enumerate}[leftmargin=*]
+  \item A \textbf{FastAPI backend} that:
+  \begin{itemize}
+    \item accepts CCTV uploads or sample videos,
+    \item runs YOLO + ByteTrack perception,
+    \item extracts track features,
+    \item loads selected deep models,
+    \item produces module decisions and alerts,
+    \item stores analysis metadata in SQLite.
+  \end{itemize}
+  \item A \textbf{React frontend} that behaves like a municipal ops console:
+  \begin{itemize}
+    \item Monitor (live analysis),
+    \item Alerts inbox,
+    \item Analysis history,
+    \item Model Lab comparison table.
+  \end{itemize}
+  \item A \textbf{model registry} restricted (for demo honesty) to six architectures.
+  \item A \textbf{safety shield} that can defer bus priority during incidents and gate unsafe U-turn scheduling.
+\end{enumerate}
+
+\subsection{High-Level Architecture}
+
+\begin{lstlisting}
+CCTV / Sample Video
+        |
+        v
+ YOLOv8n + ByteTrack  --->  Annotated video + tracks
+        |
+        v
+ Feature Builder (Module 1 / 2 / 3)
+        |
+        v
+ Deep Model Inference (GAT_GRU / Attention family)
+        |
+        v
+ Decision Pipeline + Safety Shield
+        |
+        v
+ FastAPI JSON response
+        |
+        v
+ React Monitor / Alerts / History / Lab
+\end{lstlisting}
+
+% ---------------------------------------------------------
+\section{Core Modules}
+% ---------------------------------------------------------
+
+\subsection{Module 1 --- Smart Traffic Signal Priority for Public Transport}
+
+\textbf{Goal:} Identify approaching buses and recommend priority actions.
+
+\textbf{Built components:}
+\begin{itemize}[leftmargin=*]
+  \item Bus detection via YOLO class labels and track summaries.
+  \item Distance / ETA / approach proxies from track kinematics.
+  \item Deep-model score for priority likelihood.
+  \item Operator card showing selected model, decision, and \texttt{decision\_source}.
+\end{itemize}
+
+\textbf{Typical output fields:} priority status, recommended action (e.g., extend green / request priority), selected model name, inference source.
+
+\subsection{Module 2 --- Vehicle Breakdown Detection and Alert System}
+
+\textbf{Goal:} Detect unexpectedly stopped vehicles and raise operational alerts.
+
+\textbf{Built components:}
+\begin{itemize}[leftmargin=*]
+  \item Stoppage / sudden-stop track heuristics from ByteTrack motion history.
+  \item Deep-model scoring for incident likelihood.
+  \item Alert generation for control-room style inbox.
+  \item Safety rule: incident can override bus priority.
+\end{itemize}
+
+\textbf{Typical output fields:} NORMAL vs INCIDENT DETECTED, alert message, severity, decision source.
+
+\subsection{Module 3 --- Smart U-Turn Management System}
+
+\textbf{Goal:} Estimate U-turn / turn demand and recommend adaptive timing actions.
+
+\textbf{Built components:}
+\begin{itemize}[leftmargin=*]
+  \item Heading-change / tortuosity / pocket proxies from trajectories.
+  \item Deep-model demand scoring.
+  \item Conflict-gap safety gate (protected U-turn blocked if gap is too small).
+\end{itemize}
+
+\textbf{Typical output fields:} demand level, recommended action, gap estimate, decision source.
+
+% ---------------------------------------------------------
+\section{Perception Pipeline}
+% ---------------------------------------------------------
+
+Perception is the shared foundation for all three modules.
+
+\begin{enumerate}[leftmargin=*]
+  \item Load CCTV clip (upload or sample).
+  \item Run \textbf{YOLOv8n} detection per processed frame.
+  \item Associate detections over time with \textbf{ByteTrack}.
+  \item Compute per-track features: class, approach, speed proxies, stoppage ratios, heading metrics, duration.
+  \item Draw boxes and track IDs onto an annotated preview video.
+\end{enumerate}
+
+This ensures Module~1/2/3 are \textbf{integrated through one perception stream}, not three disconnected demos.
+
+% ---------------------------------------------------------
+\section{Model Set Used in Live Demo}
+% ---------------------------------------------------------
+
+For the live UI selectors (honest demo mode), the system exposes these architectures:
+
+\begin{enumerate}[leftmargin=*]
+  \item \texttt{BiLSTM\_Attention}
+  \item \texttt{TCN\_Attention}
+  \item \texttt{Transformer\_Feature\_Attention}
+  \item \texttt{Transformer\_Encoder\_ClassWeighted}
+  \item \texttt{GAT\_GRU} (default winner when available)
+  \item \texttt{Autoencoder\_IsolationForest} (listed; artifact may be missing)
+\end{enumerate}
+
+Classical baselines (Logistic Regression, Random Forest, Gradient Boosting, XGBoost, etc.) were trained for comparison and appear in the Lab table, but are intentionally \textbf{hidden from live selectors} unless a matching clean demo artifact exists for an allowed architecture.
+
+Default selection priority (when choosing among available allowed artifacts):
+\[
+\texttt{GAT\_GRU}
+\succ
+\texttt{Transformer\_Encoder\_ClassWeighted}
+\succ
+\texttt{Transformer\_Feature\_Attention}
+\succ
+\texttt{TCN\_Attention}
+\succ
+\texttt{BiLSTM\_Attention}
+\succ
+\texttt{Autoencoder\_IsolationForest}
+\]
+
+% ---------------------------------------------------------
+\section{Frontend Application (What Operators See)}
+% ---------------------------------------------------------
+
+\subsection{Monitor}
+\begin{itemize}[leftmargin=*]
+  \item Upload CCTV clip or click demo samples:
+  \begin{itemize}
+    \item Bus Priority Demo
+    \item Breakdown Alert Demo
+    \item U-Turn Demo
+  \end{itemize}
+  \item View annotated/tracked video.
+  \item Choose model per module.
+  \item See decision, alert/action, and \texttt{decision\_source=model\_inference}.
+  \item Does \textbf{not} show Accuracy / Precision / Recall / F1 / ROC-AUC (to avoid over-claiming during live ops).
+\end{itemize}
+
+\subsection{Lab}
+\begin{itemize}[leftmargin=*]
+  \item Model comparison table with Accuracy, Precision, Recall, F1, ROC-AUC.
+  \item Used for viva discussion of relative model performance.
+  \item Metrics are stored comparison values (not invented at runtime by the Monitor).
+\end{itemize}
+
+\subsection{Alerts / History}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Alerts:} persisted incident inbox with acknowledge.
+  \item \textbf{History:} previous analysis runs from SQLite.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{Backend API Surface (Summary)}
+% ---------------------------------------------------------
+
+Key endpoints include:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{GET /api/health} --- system and model health flags.
+  \item \texttt{GET /api/samples} --- sample video list.
+  \item \texttt{GET /api/models/\{module\}} --- allowed models + winner.
+  \item \texttt{GET /api/arena/\{module\}} --- Lab comparison metrics.
+  \item \texttt{POST /api/video/analyze} --- upload and analyze.
+  \item \texttt{POST /api/video/analyze-sample} --- analyze on-disk sample.
+  \item \texttt{GET /api/history/analyses} / \texttt{/api/history/alerts} --- ops history.
+  \item Geo endpoints for stops, routes, and hotspots.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{Repository Structure}
+% ---------------------------------------------------------
+
+\begin{lstlisting}
+TrafficAI_ControlCenter/
+  app/
+    backend/          # FastAPI + perception + inference
+    frontend/         # React + Vite ops console
+  models/             # Trained checkpoints (.pt)
+  metrics/            # Lab / arena metric JSON
+  data/
+    sample_videos/    # Demo clips
+    ops/              # SQLite history
+  config/
+    junctions/        # Junction geometry/config
+    schemas/          # Feature schemas
+  datasets/           # Offline / geo datasets
+  notebooks/          # Colab training notebooks
+  docs/               # Architecture and audit docs
+\end{lstlisting}
+
+% ---------------------------------------------------------
+\section{How the System Is Run Locally}
+% ---------------------------------------------------------
+
+\subsection{Backend}
+\begin{lstlisting}
+cd app/backend
+python -m venv .venv
+# activate venv (Windows Git Bash):
+source .venv/Scripts/activate
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+\end{lstlisting}
+
+\subsection{Frontend}
+\begin{lstlisting}
+cd app/frontend
+npm install
+npm run dev
+\end{lstlisting}
+
+Open the Vite URL (typically \texttt{http://127.0.0.1:5173}).
+
+% ---------------------------------------------------------
+\section{Design Decisions and Honesty Notes}
+% ---------------------------------------------------------
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Live decisions use model inference} when weights are present; rules fallback is off by default.
+  \item \textbf{Monitor does not display Lab metric numbers}, reducing the risk of presenting static table scores as live accuracy.
+  \item \textbf{Signal phase is simulated} in software (no physical traffic-signal controller link in the current demo).
+  \item \textbf{Annotated media defaults to temporary storage} for demos; analysis metadata is still stored for History/Alerts.
+  \item Some training datasets and older metric files were quarantined due to leakage concerns; the demo path uses cleaned/allowed artifacts.
+\end{enumerate}
+
+% ---------------------------------------------------------
+\section{Testing and Quality Assurance}
+% ---------------------------------------------------------
+
+Backend automated tests (pytest) cover:
+\begin{itemize}[leftmargin=*]
+  \item model registry allowlist and winners,
+  \item CORS configuration,
+  \item sample-path safety,
+  \item SQLite history,
+  \item junction/geo helpers,
+  \item API smoke checks (health, models, arena, samples, history).
+\end{itemize}
+
+Manual viva checks:
+\begin{enumerate}[leftmargin=*]
+  \item Start backend + frontend.
+  \item Run Bus Priority / Breakdown / U-Turn demos.
+  \item Confirm annotated video, track IDs, selected model, and \texttt{decision\_source=model\_inference}.
+  \item Open Lab and discuss comparison metrics carefully.
+\end{enumerate}
+
+% ---------------------------------------------------------
+\section{Limitations and Future Work}
+% ---------------------------------------------------------
+
+\begin{itemize}[leftmargin=*]
+  \item No real-time traffic-signal actuation hardware integration yet.
+  \item No user authentication (local demo deployment).
+  \item Autoencoder + Isolation Forest artifact may still be missing on disk.
+  \item Frontend currently has limited automated UI test coverage.
+  \item Future work: RTSP live cameras, ONNX optimization, stronger track-feature datasets, and controller co-simulation.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{Conclusion}
+% ---------------------------------------------------------
+
+This project delivers a complete, demonstrable \textbf{Traffic AI Control Center} that combines:
+\begin{itemize}[leftmargin=*]
+  \item modern computer vision (YOLO + ByteTrack),
+  \item deep-learning decision models,
+  \item a FastAPI backend,
+  \item and a React municipal-style operations UI.
+\end{itemize}
+
+It addresses three practical junction problems---bus priority, breakdown alerts, and U-turn demand---inside one integrated software system suitable for academic evaluation and technical viva demonstration.
+
+\vspace{1cm}
+\noindent\textbf{Keywords:} Intelligent Transportation Systems, YOLOv8, ByteTrack, FastAPI, React, PyTorch, Bus Priority, Breakdown Detection, U-Turn Management.
+
+\end{document}
